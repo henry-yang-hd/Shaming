@@ -1,0 +1,44 @@
+---
+title: "Shaming"
+author: "Henry Yang"
+format: html
+execute:
+  echo: false
+---
+
+```{r}
+#| message: false
+library(tidyverse)
+library(primer.data)
+library(tidymodels)
+library(broom)
+```
+
+```{r}
+#| cache: true
+x <- shaming |>
+  mutate(civ_engage = primary_00 + primary_02 + primary_04 +
+                      general_00 + general_02 + general_04) |>
+  select(primary_06, treatment, sex, age, civ_engage) |>
+  drop_na() |>
+  mutate(voter_class = factor(case_when(
+    civ_engage %in% c(5, 6) ~ "Always Vote",
+    civ_engage %in% c(3, 4) ~ "Sometimes Vote",
+    civ_engage %in% c(1, 2) ~ "Rarely Vote"),
+    levels = c("Rarely Vote", "Sometimes Vote", "Always Vote"))) |>
+  mutate(voted = as.factor(primary_06)) |>
+  drop_na()
+```
+
+```{r}
+#| cache: true
+fit_shaming <- logistic_reg(engine = "glm") |> fit(voted ~ age + sex + treatment*voter_class, data = x)
+```
+
+```{r}
+library(easystats)
+check_predictions(extract_fit_engine(fit_shaming))
+```
+
+## Summary
+Different types of postcards have varying degrees of effect on voter turnout. We used data from the 344,084-voter Gerber-Green-Larimer 2006 randomized field experiment in Michigan to try to answer the question: What is the average causal effect of the Neighbors postcard, relative to no postcard, on the probability that a registered voter casts a ballot in the August 2006 Michigan primary? One potential weakness of our model is how postcards were sent to households, and not individual voters. Therefore, some voter's votes might be correlated.
